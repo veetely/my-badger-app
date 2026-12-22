@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#173653">
+<title>Мой бюджет</title>
+<style>
+:root{--navy:#173653;--bg:#f3f6fa;--card:#fff;--ink:#172334;--muted:#6d7c8e;--line:#e4eaf0;--green:#16845b;--red:#c34d4d;--amber:#a96b12}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding-bottom:calc(22px + env(safe-area-inset-bottom))}
+header{background:var(--navy);color:#fff;padding:22px 18px 19px;border-radius:0 0 22px 22px}header h1{font-size:23px;margin:0 0 5px}header p{margin:0;color:#d9e5ef;font-size:13px}
+main{max-width:720px;margin:auto;padding:14px}
+input,select,button{font:inherit;border-radius:11px;border:1px solid var(--line);padding:11px;background:#fff;color:var(--ink);min-width:0;width:100%}
+button{background:var(--navy);color:white;border:0;font-weight:650;cursor:pointer}button.light{background:#e8eef5;color:var(--navy)}button.redbtn{background:#fff0f0;color:var(--red)}button.small{width:auto;padding:7px 10px;font-size:12px}
+.monthline{display:flex;align-items:center;gap:10px;margin-bottom:12px}.monthline label{font-size:13px;color:var(--muted);white-space:nowrap}.monthline input{flex:1}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.card{background:var(--card);border-radius:16px;padding:14px;margin-bottom:11px;box-shadow:0 2px 10px #20374a08}
+.kicker,.muted{color:var(--muted);font-size:12px}.value{font-size:22px;font-weight:750;margin-top:5px;letter-spacing:-.3px}.green{color:var(--green)}.red{color:var(--red)}.amber{color:var(--amber)}
+h2{font-size:17px;margin:0 0 12px}.row{display:flex;justify-content:space-between;align-items:center;gap:9px}.bar{height:9px;background:#edf1f5;border-radius:20px;overflow:hidden;margin:9px 0}.bar>i{display:block;height:100%;background:var(--green);width:0}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:13px 0}.tabs button{padding:10px 4px;font-size:12px}.tabs button.active{background:var(--navy);color:#fff}.tabs button:not(.active){background:#e7edf3;color:var(--navy)}
+.panel.hidden{display:none}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.wide{grid-column:1/-1}
+.listitem{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}.listitem:last-child{border:0}.listitem strong{display:block;font-size:14px}.listitem small{color:var(--muted);font-size:12px}.amountside{text-align:right;white-space:nowrap;font-weight:700;font-size:13px}
+.cat{padding:9px 0;border-bottom:1px solid var(--line)}.cat:last-child{border:0}.cat .bar{margin:7px 0 4px}
+.actions{display:flex;gap:7px}.actions>*{flex:1}.inlineinput{width:105px;padding:8px}
+.goalrow{display:grid;grid-template-columns:1fr 100px 36px;gap:6px;margin:7px 0}
+.note{font-size:12px;line-height:1.45;color:var(--muted)}.empty{padding:16px 0;color:var(--muted);font-size:13px;text-align:center}
+@media(max-width:390px){.value{font-size:19px}.formgrid{grid-template-columns:1fr}.wide{grid-column:auto}.tabs button{font-size:11px}}
+</style>
+</head>
+<body>
+<header><h1>Мой бюджет</h1><p>Личный финансовый учёт · BYN · с января 2027</p></header>
+<main>
+ <div class="monthline"><label for="month">Период учёта</label><input id="month" type="month" value="2027-01"></div>
+ <div class="grid">
+  <div class="card"><div class="kicker">Доход за месяц</div><div class="value" id="incomeTotal">2 100,00 BYN</div></div>
+  <div class="card"><div class="kicker">Остаток денег</div><div class="value green" id="cashLeft">2 100,00 BYN</div></div>
+  <div class="card"><div class="kicker">Расходы</div><div class="value" id="spentTotal">0,00 BYN</div></div>
+  <div class="card"><div class="kicker">Цель расходов</div><div class="value" id="goalTotal">2 100,00 BYN</div></div>
+ </div>
+ <div class="card">
+  <div class="row"><h2>Сколько можно потратить сегодня</h2><b id="dailyAllowance" class="green">—</b></div>
+  <div class="bar"><i id="monthBar"></i></div>
+  <div class="note" id="dailyExplain">Расчёт появится после выбора месяца.</div>
+ </div>
+ <nav class="tabs">
+  <button class="active" data-page="dashboard">Обзор</button>
+  <button data-page="history">История</button>
+  <button data-page="analytics">Аналитика</button>
+  <button data-page="settings">Настройки</button>
+ </nav>
+
+ <section class="panel" id="page-dashboard">
+  <div class="card">
+   <h2>Добавить операцию</h2>
+   <form id="entryForm" class="formgrid">
+    <select id="entryType"><option value="expense">Расход</option><option value="income">Доход</option></select>
+    <input id="entryDate" type="date" required value="2027-01-01">
+    <select id="entryCategory" class="wide"></select>
+    <input id="entryDescription" class="wide" placeholder="Описание (например, продукты)">
+    <input id="entryAmount" type="number" min="0.01" step="0.01" placeholder="Сумма, BYN" required>
+    <button class="wide" type="submit">Добавить операцию</button>
+   </form>
+  </div>
+  <div class="card"><div class="row"><h2>Категории расходов</h2><span class="muted">остаток лимита</span></div><div id="categorySummary"></div></div>
+  <div class="card"><h2>Последние операции</h2><div id="latest"></div></div>
+ </section>
+
+ <section class="panel hidden" id="page-history">
+  <div class="card">
+   <div class="row"><h2>История операций</h2><span class="muted" id="historyCount"></span></div>
+   <div class="formgrid" style="margin-bottom:10px">
+    <select id="historyType"><option value="all">Все операции</option><option value="expense">Только расходы</option><option value="income">Только доходы</option></select>
+    <input id="historySearch" placeholder="Поиск по описанию">
+   </div>
+   <div id="historyList"></div>
+  </div>
+ </section>
+
+ <section class="panel hidden" id="page-analytics">
+  <div class="card"><h2>Аналитика за месяц</h2><div id="analyticsSummary"></div></div>
+  <div class="card"><h2>Расходы по категориям</h2><div id="analyticsCats"></div></div>
+  <div class="card"><h2>Динамика по дням</h2><div id="dailyList"></div></div>
+ </section>
+
+ <section class="panel hidden" id="page-settings">
+  <div class="card">
+   <h2>Основные параметры</h2>
+   <label class="muted">Основной месячный доход (BYN)</label><input id="settingIncome" type="number" min="0" step=".01">
+   <p class="note">Это твой плановый доход. Дополнительные поступления добавляй отдельными операциями.</p>
+   <h2 style="margin-top:17px">Цели расходов на месяц</h2>
+   <div id="goalEditor"></div>
+   <div class="actions" style="margin-top:10px"><button type="button" class="light" id="addGoal">＋ Новая категория</button><button type="button" id="saveSettings">Сохранить изменения</button></div>
+   <p class="note">Можно менять названия и лимиты, добавлять свои категории или удалять ненужные. Удаление категории не удаляет историю операций — старые записи останутся в истории.</p>
+  </div>
+  <div class="card">
+   <h2>Данные и резервная копия</h2>
+   <div class="actions"><button id="exportData" class="light">Экспорт</button><button id="importData" class="light">Импорт</button></div>
+   <input type="file" id="importFile" accept="application/json" class="hidden">
+   <p class="note">Экспортируй резервную копию перед очисткой данных браузера или переносом на другой телефон.</p>
+   <button id="resetEntries" class="redbtn">Удалить все операции</button>
+  </div>
+ </section>
+ <p class="note">Данные хранятся локально в браузере этого устройства. Они не синхронизируются автоматически между устройствами. Сохраняй резервную копию через «Настройки → Экспорт».</p>
+</main>
+<script>
+const KEY="my_budget_iphone_v2";
+const initial={income:2100,categories:[
+ {id:"rent",name:"Аренда и коммунальные",limit:550},
+ {id:"food",name:"Питание",limit:400},
+ {id:"transport",name:"Транспорт",limit:70},
+ {id:"bills",name:"Связь и бытовые расходы",limit:50},
+ {id:"personal",name:"Личные расходы",limit:80},
+ {id:"reserve",name:"Резерв",limit:50},
+ {id:"credit",name:"Кредит",limit:900}],entries:[]};
+let state=structuredClone(initial),editingId=null;
+try{let raw=localStorage.getItem(KEY);if(raw){let x=JSON.parse(raw);if(x&&Array.isArray(x.categories)&&Array.isArray(x.entries)&&Number.isFinite(Number(x.income)))state=x;}}catch(e){}
+const el=id=>document.getElementById(id);
+const fmt=n=>(Number(n)||0).toLocaleString("ru-RU",{minimumFractionDigits:2,maximumFractionDigits:2})+" BYN";
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const selectedMonth=()=>el("month").value||"2027-01";
+const monthEntries=()=>state.entries.filter(x=>(x.date||"").slice(0,7)===selectedMonth());
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){alert("Не удалось сохранить данные. Экспортируй резервную копию и освободи место в браузере.");}};
+const sum=a=>a.reduce((s,x)=>s+Number(x.amount||0),0);
+function fillCategorySelect(){let type=el("entryType").value,old=el("entryCategory").value;let cats=type==="expense"?state.categories:[{id:"income_salary",name:"Зарплата / основной доход"},{id:"income_other",name:"Прочий доход"}];el("entryCategory").innerHTML=cats.map(c=>`<option value="${esc(c.name)}">${esc(c.name)}</option>`).join("");if(cats.some(c=>c.name===old))el("entryCategory").value=old;}
+function renderOperation(x){
+ return `<div class="listitem"><div style="min-width:0"><strong>${esc(x.description||x.category)}</strong><small>${esc(x.date)} · ${esc(x.category)}</small></div><div class="amountside ${x.type==="income"?"green":"red"}">${x.type==="income"?"+":"−"}${fmt(x.amount)}<br><button class="small light" data-edit="${esc(x.id)}">Изменить</button> <button class="small redbtn" data-delete="${esc(x.id)}">Удалить</button></div></div>`;
+}
+function render(){
+ const es=monthEntries(),out=es.filter(x=>x.type==="expense"),inc=es.filter(x=>x.type==="income");
+ const spent=sum(out),extra=sum(inc),limits=sum(state.categories.map(c=>({amount:c.limit}))),cash=Number(state.income)+extra-spent;
+ el("incomeTotal").textContent=fmt(Number(state.income)+extra);el("cashLeft").textContent=fmt(cash);el("cashLeft").className="value "+(cash<0?"red":"green");
+ el("spentTotal").textContent=fmt(spent);el("goalTotal").textContent=fmt(limits);
+ let now=new Date(),today=now.toISOString().slice(0,10),m=selectedMonth(),[yy,mm]=m.split("-").map(Number),last=new Date(yy,mm,0).getDate();
+ let isCurrent=now.getFullYear()===yy&&now.getMonth()+1===mm;
+ let dayNum=isCurrent?now.getDate(): (m<now.toISOString().slice(0,7)?last:1);
+ let spentToDate=out.filter(x=>x.date<=`${yy}-${String(mm).padStart(2,"0")}-${String(dayNum).padStart(2,"0")}`).reduce((s,x)=>s+x.amount,0);
+ let remainGoal=limits-spent,daysLeft=isCurrent?last-dayNum+1:(m<now.toISOString().slice(0,7)?0:last);
+ let daily=daysLeft>0?Math.max(0,remainGoal/daysLeft):0;
+ let dtext=daysLeft===0?"Выбранный месяц завершён.":remainGoal<0?"Цель расходов уже превышена. Сократи траты, чтобы вернуться в лимит.":`Осталось ${daysLeft} ${daysLeft===1?"день":daysLeft<5?"дня":"дней"}. В среднем можно тратить эту сумму ежедневно, если распределять остаток равномерно.`;
+ el("dailyAllowance").textContent=daysLeft?fmt(daily):"—";el("dailyAllowance").className=remainGoal<0?"red":"green";el("dailyExplain").textContent=`Остаток цели: ${fmt(remainGoal)}. ${dtext}`;
+ let pct=limits?Math.min(100,spent/limits*100):0;el("monthBar").style.width=pct+"%";el("monthBar").style.background=spent>limits?"#c34d4d":"#16845b";
+ el("categorySummary").innerHTML=state.categories.length?state.categories.map(c=>{let v=sum(out.filter(x=>x.category===c.name)),left=c.limit-v,p=c.limit?Math.min(100,v/c.limit*100):0;return `<div class="cat"><div class="row"><b>${esc(c.name)}</b><span class="${left<0?"red":"green"}">${fmt(left)}</span></div><div class="bar"><i style="width:${p}%;background:${left<0?"#c34d4d":"#16845b"}"></i></div><div class="row muted"><span>Потрачено: ${fmt(v)}</span><span>Цель: ${fmt(c.limit)}</span></div></div>`;}).join(""):"<div class='empty'>Добавь категории в настройках.</div>";
+ let sorted=[...es].sort((a,b)=>b.date.localeCompare(a.date)||Number(b.id)-Number(a.id));
+ el("latest").innerHTML=sorted.length?sorted.slice(0,5).map(renderOperation).join(""):'<div class="empty">Операций пока нет.</div>';
+ renderHistory();renderAnalytics();
+}
+function renderHistory(){
+ let typ=el("historyType").value,q=el("historySearch").value.trim().toLowerCase();
+ let all=[...state.entries].sort((a,b)=>b.date.localeCompare(a.date)||Number(b.id)-Number(a.id));
+ let filtered=all.filter(x=>(typ==="all"||x.type===typ)&&(`${x.description||""} ${x.category||""} ${x.date}`).toLowerCase().includes(q));
+ el("historyCount").textContent=`Всего: ${filtered.length}`;
+ el("historyList").innerHTML=filtered.length?filtered.map(renderOperation).join(""):'<div class="empty">Ничего не найдено.</div>';
+}
+function renderAnalytics(){
+ let es=monthEntries(),out=es.filter(x=>x.type==="expense"),inc=es.filter(x=>x.type==="income"),spent=sum(out),limit=sum(state.categories.map(c=>({amount:c.limit})));
+ el("analyticsSummary").innerHTML=`<div class="row"><span class="muted">Доходы с учётом доп. поступлений</span><b>${fmt(Number(state.income)+sum(inc))}</b></div><div class="row" style="margin-top:9px"><span class="muted">Расходы</span><b>${fmt(spent)}</b></div><div class="row" style="margin-top:9px"><span class="muted">Остаток денег</span><b class="${Number(state.income)+sum(inc)-spent<0?"red":"green"}">${fmt(Number(state.income)+sum(inc)-spent)}</b></div><div class="row" style="margin-top:9px"><span class="muted">Остаток целей расходов</span><b>${fmt(limit-spent)}</b></div>`;
+ el("analyticsCats").innerHTML=state.categories.map(c=>{let v=sum(out.filter(x=>x.category===c.name)),p=c.limit?Math.min(100,v/c.limit*100):0;return `<div class="cat"><div class="row"><b>${esc(c.name)}</b><b>${fmt(v)}</b></div><div class="bar"><i style="width:${p}%;background:${v>c.limit?"#c34d4d":"#16845b"}"></i></div><small class="muted">Использовано ${Math.round(p)}% цели · лимит ${fmt(c.limit)}</small></div>`}).join("")||'<div class="empty">Нет категорий.</div>';
+ let days={};out.forEach(x=>days[x.date]=(days[x.date]||0)+Number(x.amount));let keys=Object.keys(days).sort();
+ el("dailyList").innerHTML=keys.length?keys.map(k=>`<div class="listitem"><span>${esc(k)}</span><b>${fmt(days[k])}</b></div>`).join(""):'<div class="empty">В этом месяце пока нет расходов.</div>';
+}
+function renderSettings(){
+ el("settingIncome").value=state.income;
+ el("goalEditor").innerHTML=state.categories.map((c,i)=>`<div class="goalrow"><input aria-label="Название категории" data-name="${i}" value="${esc(c.name)}"><input aria-label="Лимит BYN" data-limit="${i}" type="number" min="0" step=".01" value="${c.limit}"><button type="button" class="redbtn" data-remove="${i}" aria-label="Удалить категорию">×</button></div>`).join("");
+}
+function switchPage(page){document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("hidden",p.id!=="page-"+page));if(page==="settings")renderSettings();if(page==="history")renderHistory();if(page==="analytics")renderAnalytics();}
+document.querySelector(".tabs").addEventListener("click",e=>{let b=e.target.closest("[data-page]");if(b)switchPage(b.dataset.page);});
+el("entryType").addEventListener("change",fillCategorySelect);el("month").addEventListener("change",render);
+el("entryForm").addEventListener("submit",e=>{e.preventDefault();let amount=Number(el("entryAmount").value),date=el("entryDate").value;if(!(amount>0)||!date)return;state.entries.push({id:String(Date.now())+Math.random().toString(16).slice(2),type:el("entryType").value,date,category:el("entryCategory").value,description:el("entryDescription").value.trim(),amount});save();el("month").value=date.slice(0,7);el("entryAmount").value="";el("entryDescription").value="";render();});
+el("historyType").addEventListener("change",renderHistory);el("historySearch").addEventListener("input",renderHistory);
+document.addEventListener("click",e=>{
+ let del=e.target.closest("[data-delete]");if(del){let x=state.entries.find(v=>String(v.id)===del.dataset.delete);if(x&&confirm("Удалить эту операцию?")){state.entries=state.entries.filter(v=>String(v.id)!==del.dataset.delete);save();render();}}
+ let edit=e.target.closest("[data-edit]");if(edit){let x=state.entries.find(v=>String(v.id)===edit.dataset.edit);if(!x)return;let amount=prompt("Новая сумма в BYN:",String(x.amount));if(amount===null)return;let n=Number(amount);if(!(n>0)){alert("Сумма должна быть больше нуля.");return;}let desc=prompt("Описание:",x.description||"");if(desc===null)return;x.amount=n;x.description=desc;save();render();}
+ let rem=e.target.closest("[data-remove]");if(rem){let i=Number(rem.dataset.remove);if(confirm("Удалить категорию из текущих целей? Старые операции сохранятся.")){state.categories.splice(i,1);renderSettings();}}
+});
+el("addGoal").addEventListener("click",()=>{let name=prompt("Название новой категории:");if(!name||!name.trim())return;if(state.categories.some(c=>c.name.toLowerCase()===name.trim().toLowerCase())){alert("Такая категория уже есть.");return;}let val=Number(prompt("Месячный лимит, BYN:","0"));if(!Number.isFinite(val)||val<0){alert("Укажи корректный лимит.");return;}state.categories.push({id:"custom_"+Date.now(),name:name.trim(),limit:val});renderSettings();});
+el("saveSettings").addEventListener("click",()=>{let names=[...document.querySelectorAll("[data-name]")],limits=[...document.querySelectorAll("[data-limit]")],next=[];for(let i=0;i<names.length;i++){let name=names[i].value.trim(),limit=Number(limits[i].value);if(!name||!Number.isFinite(limit)||limit<0){alert("Проверь названия категорий и лимиты.");return;}if(next.some(c=>c.name.toLowerCase()===name.toLowerCase())){alert("Названия категорий не должны повторяться.");return;}next.push({id:state.categories[i].id,name,limit});}state.categories=next;state.income=Math.max(0,Number(el("settingIncome").value)||0);save();fillCategorySelect();render();renderSettings();alert("Настройки сохранены.");});
+el("exportData").addEventListener("click",()=>{let blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="moj-byudzhet-backup.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+el("importData").addEventListener("click",()=>el("importFile").click());
+el("importFile").addEventListener("change",async e=>{let f=e.target.files[0];if(!f)return;try{let x=JSON.parse(await f.text());if(!Array.isArray(x.categories)||!Array.isArray(x.entries)||!Number.isFinite(Number(x.income)))throw Error();state=x;save();fillCategorySelect();renderSettings();render();alert("Резервная копия восстановлена.");}catch(_){alert("Файл не распознан. Выбери резервную копию приложения.");}e.target.value="";});
+el("resetEntries").addEventListener("click",()=>{if(confirm("Удалить все операции без возможности отмены? Сначала экспортируй резервную копию.")){state.entries=[];save();render();}});
+fillCategorySelect();renderSettings();render();
+</script>
+</body></html>
